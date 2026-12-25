@@ -1,0 +1,18 @@
+{
+  "name": "无限可能 · 英语能量岛",
+  "short_name": "英语能量岛",
+  "description": "面向沪教版小学三年级学生的游戏化英语口语跟读、录音评测与能量闯关工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F8FF",
+  "theme_color": "#3B82F6",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
