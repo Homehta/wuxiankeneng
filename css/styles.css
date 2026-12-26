@@ -340,6 +340,47 @@ body {
   font-weight: 800;
 }
 
+.channel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.channel-pill {
+  border: 2px solid #dbe6f7;
+  background: #fff;
+  color: var(--text);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  box-shadow: 0 3px 0 #e2e8f0;
+}
+
+.channel-pill:hover {
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.channel-pill.active {
+  background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+  border-color: #2563eb;
+  color: #fff;
+  box-shadow: 0 3px 0 #1d4ed8;
+}
+
+.channel-count {
+  font-size: 12px;
+  opacity: 0.8;
+  font-weight: 700;
+}
+
 .island-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
