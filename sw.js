@@ -1,4 +1,4 @@
-const CACHE_NAME = 'energy-island-v2';
+const CACHE_NAME = 'energy-island-v3';
 const ASSETS = [
   './',
   './index.html',
