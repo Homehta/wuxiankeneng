@@ -1,5 +1,5 @@
 (function () {
-const { DEFAULT_UNITS, soundFX, storage, scoring, speech } = window.EI;
+const { DEFAULT_UNITS, CHANNELS, soundFX, storage, scoring, speech } = window.EI;
 const {
   loadState,
   saveState,
@@ -25,6 +25,7 @@ let appState = loadState();
 soundFX.muted = !!appState.settings.muteFx;
 
 let currentView = 'map'; // 'map' | 'practice' | 'review' | 'parent'
+let activeChannel = 'all'; // 'all' | 'g3b' | 'g4a' | 'ext'
 let activeUnitId = DEFAULT_UNITS[0].id;
 let activeStage = 'words'; // 'words' | 'sentences' | 'boss'
 let activeIndex = 0;
@@ -34,7 +35,7 @@ let isRecording = false;
 let latestRecordingBlob = null;
 let latestEvaluation = null;
 let latestSrError = null;
-let bossHintVisible = false;
+let bossHintVisible = true;
 let bossRoundCleared = {};
 
 const mainEl = document.getElementById('main-content');
@@ -152,7 +153,7 @@ function navigate(view, opts = {}) {
   latestEvaluation = null;
   latestRecordingBlob = null;
   latestSrError = null;
-  bossHintVisible = false;
+  bossHintVisible = true;
 
   currentView = view;
   if (opts.unitId) activeUnitId = opts.unitId;
@@ -180,10 +181,14 @@ function renderCurrentView() {
 
 /* ==================== VIEW 1: Island Map ==================== */
 function renderMapView() {
-  const units = getUnitsWithCustom();
+  const allUnits = getUnitsWithCustom();
+  const channels = CHANNELS || [{ id: 'all', label: '全部岛屿', icon: '🗺️' }];
+  const units = activeChannel === 'all'
+    ? allUnits
+    : allUnits.filter((u) => u.channel === activeChannel);
   const pet = getPetInfo(appState.totalStars || 0);
   const caps = getSpeechCapabilities();
-  const clearedCount = units.filter((u) => getUnitProg(u.id).bossCleared).length;
+  const clearedCount = allUnits.filter((u) => getUnitProg(u.id).bossCleared).length;
 
   const browserTip = caps.isChrome
     ? '💡 提示：如无外网代理，用 Safari / Edge 浏览器可获得最稳定的逐词判音体验'
@@ -203,10 +208,10 @@ function renderMapView() {
       <div class="mascot-box">${renderMascotSVG(appState.totalStars || 0)}</div>
       <div class="hero-info">
         <h2>你好呀！我是 ${pet.name} (Lv.${pet.level})</h2>
-        <p>跟读沪教版三年级核心词句和拔高表达，攒够 <strong>60⚡ 能量</strong> 就能解锁每座岛屿的 BOSS 情景大闯关！</p>
+        <p>覆盖 <strong>沪教三下进阶 + 四上抢跑 + 课外实景延伸</strong>！攒够 <strong>60⚡ 能量</strong> 即可解锁轻松好玩的 BOSS 情景问答关！</p>
         <div class="hero-badges">
           <span class="hero-chip">🎤 今日已开口 ${appState.todayCount || 0} 句</span>
-          <span class="hero-chip">🏆 已点亮 ${clearedCount} / ${units.length} 座岛</span>
+          <span class="hero-chip">🏆 已点亮 ${clearedCount} / ${allUnits.length} 座岛</span>
           <span class="hero-chip">${browserTip}</span>
         </div>
       </div>
@@ -216,8 +221,20 @@ function renderMapView() {
     </section>
 
     <div class="section-header">
-      <h3>🗺️ 沪教版三年级 · 口语冒险地图（基础 + 拔高）</h3>
-      <span style="font-size:13px;color:var(--text-muted);font-weight:700;">点击任意小关立即开口跟读</span>
+      <h3>🗺️ 进阶口语冒险地图（三下 · 四上 · 课外延伸）</h3>
+      <span style="font-size:13px;color:var(--text-muted);font-weight:700;">按频道切换，点击任意小关立即开口</span>
+    </div>
+
+    <div class="channel-bar">
+      ${channels.map((ch) => {
+        const cnt = ch.id === 'all' ? allUnits.length : allUnits.filter((u) => u.channel === ch.id).length;
+        return `
+          <button class="channel-pill ${activeChannel === ch.id ? 'active' : ''}" data-channel="${ch.id}">
+            ${ch.icon} ${escapeHtml(ch.label)}
+            <span class="channel-count">(${cnt})</span>
+          </button>
+        `;
+      }).join('')}
     </div>
 
     <div class="island-grid">
@@ -274,8 +291,16 @@ function renderMapView() {
 
   document.getElementById('btn-quick-start').addEventListener('click', () => {
     soundFX.click();
-    const nextUnit = units.find((u) => !getUnitProg(u.id).bossCleared) || units[0];
+    const nextUnit = units.find((u) => !getUnitProg(u.id).bossCleared) || units[0] || allUnits[0];
     navigate('practice', { unitId: nextUnit.id, stage: 'words', index: 0 });
+  });
+
+  mainEl.querySelectorAll('[data-channel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      soundFX.click();
+      activeChannel = btn.dataset.channel;
+      renderMapView();
+    });
   });
 
   mainEl.querySelectorAll('[data-open-unit]').forEach((btn) => {
@@ -394,7 +419,7 @@ function bindPracticeHeaderEvents(unit) {
       latestEvaluation = null;
       latestRecordingBlob = null;
       latestSrError = null;
-      bossHintVisible = false;
+      bossHintVisible = true;
       renderPracticeView();
     });
   });
@@ -690,9 +715,9 @@ function renderBossArenaHtml(unit, prog) {
 
       <div class="boss-hint-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <span style="font-size:14px;font-weight:800;color:#4f46e5;">🎤 轮到你用英语回答啦！（自由表达或参考提示都可以）</span>
+          <span style="font-size:14px;font-weight:800;color:#4f46e5;">🎤 轻松情景问答（可照着参考句读，也可以自己自由回答！）</span>
           <button class="btn btn-ghost btn-sm" id="btn-toggle-boss-hint">
-            ${bossHintVisible ? '🙈 收起参考句' : '💡 看看参考回答'}
+            ${bossHintVisible ? '🙈 隐藏参考句（挑战自己说）' : '💡 显示参考回答'}
           </button>
         </div>
 
@@ -772,7 +797,7 @@ function bindBossEvents(unit) {
       activeIndex++;
       latestEvaluation = null;
       latestRecordingBlob = null;
-      bossHintVisible = false;
+      bossHintVisible = true;
       renderPracticeView();
       speakText(rounds[activeIndex].promptEn, { accent: appState.settings.accent, slow: false });
     } else {
